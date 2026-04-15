@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Recovery OS — 半月板修補復健記錄器</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: 'Noto Sans TC', -apple-system, 'SF Pro', sans-serif;
+    background: #f8fafc;
+    color: #1e293b;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+  button { font-family: inherit; cursor: pointer; -webkit-appearance: none; }
+  textarea { font-family: inherit; }
+
+  /* App shell */
+  .app { max-width: 430px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; padding-bottom: 40px; position: relative; }
+
+  /* Header */
+  .header {
+    padding: 28px 24px 20px;
+    border-radius: 0 0 32px 32px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+  .header h1 { font-size: 22px; font-weight: 900; letter-spacing: -0.5px; font-style: italic; line-height: 1.2; }
+  .header .subtitle { font-size: 13px; opacity: 0.8; margin-top: 4px; }
+  .header .subtitle strong { font-size: 18px; }
+  .badge { background: rgba(255,255,255,0.15); padding: 6px 12px; border-radius: 20px; font-size: 10px; font-weight: 700; backdrop-filter: blur(8px); }
+
+  /* Progress bar in header */
+  .progress-wrap {
+    background: rgba(255,255,255,0.12); border-radius: 16px; padding: 12px 16px; margin-bottom: 16px; backdrop-filter: blur(8px);
+  }
+  .progress-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .progress-top span:first-child { font-size: 11px; font-weight: 600; opacity: 0.8; }
+  .progress-top span:last-child { font-size: 13px; font-weight: 800; }
+  .progress-bar { height: 6px; background: rgba(255,255,255,0.15); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 99px; transition: width 0.5s ease, background 0.3s; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 8px; }
+  .tab-btn {
+    flex: 1; padding: 10px 0; border-radius: 16px; border: none; font-weight: 700; font-size: 13px;
+    transition: all 0.25s;
+  }
+  .tab-btn.active { background: #fff; color: #4338ca; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .tab-btn:not(.active) { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.8); }
+
+  /* Content */
+  .content { padding: 20px 16px; }
+
+  /* Phase tip */
+  .phase-tip { border-radius: 16px; padding: 10px 14px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .phase-tip span:last-child { font-size: 12px; color: #475569; font-weight: 500; }
+
+  /* Section label */
+  .section-label { font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 2px; padding: 0 4px; margin-bottom: 8px; }
+
+  /* Exercise card */
+  .ex-card {
+    border-radius: 20px; padding: 16px 20px; display: flex; align-items: center; gap: 14;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04); transition: all 0.3s ease; margin-bottom: 12px;
+  }
+  .ex-card.done { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); border: 1.5px solid #bbf7d0; }
+  .ex-card:not(.done) { background: #fff; border: 1px solid #f1f5f9; }
+  .ring-wrap { position: relative; flex-shrink: 0; width: 64px; height: 64px; }
+  .ring-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 22px; }
+  .ex-info { flex: 1; min-width: 0; }
+  .ex-name { font-weight: 700; font-size: 15px; color: #1e293b; margin-bottom: 2px; }
+  .ex-desc { font-size: 11px; color: #94a3b8; margin-bottom: 6px; }
+  .ex-progress { font-size: 11px; font-weight: 700; }
+  .ex-btns { display: flex; flex-direction: column; gap: 6px; margin-left: 8px; }
+  .ex-btn {
+    width: 36px; height: 36px; border-radius: 12px; border: none; font-weight: 800; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ex-btn.plus { background: #eef2ff; color: #6366f1; }
+  .ex-btn.minus { background: #f8fafc; color: #cbd5e1; }
+  .ex-btn:active { transform: scale(0.9); }
+
+  /* Pain slider */
+  .pain-card { background: #fff; border-radius: 24px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-top: 8px; }
+  .pain-head { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+  .pain-emoji { font-size: 28px; }
+  .pain-title { font-weight: 700; font-size: 14px; color: #334155; }
+  .pain-value { font-size: 12px; font-weight: 700; }
+  input[type="range"] { width: 100%; height: 6px; -webkit-appearance: none; appearance: none; background: #e2e8f0; border-radius: 99px; outline: none; }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; height: 24px; width: 24px; border-radius: 50%; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15); border: 3px solid #fff;
+  }
+  .pain-labels { display: flex; justify-content: space-between; font-size: 10px; color: #cbd5e1; font-weight: 600; margin-top: 6px; padding: 0 2px; }
+
+  /* Notes */
+  .notes-card { background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-top: 12px; }
+  .notes-card h3 { font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 10px; }
+  .notes-card textarea {
+    width: 100%; min-height: 80px; border: none; background: #f8fafc; border-radius: 12px; padding: 12px;
+    font-size: 13px; color: #334155; resize: vertical; outline: none;
+  }
+
+  /* Meds buttons */
+  .med-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .med-btn {
+    border-radius: 20px; padding: 20px 12px; text-align: center; border: none;
+    transition: transform 0.1s;
+  }
+  .med-btn:active { transform: scale(0.95); }
+  .med-btn .icon { font-size: 28px; margin-bottom: 4px; }
+  .med-btn .label { font-weight: 700; font-size: 14px; }
+  .med-btn .hint { font-size: 10px; margin-top: 2px; }
+  .med-btn.pca { background: linear-gradient(135deg, #4338ca, #6366f1); color: #fff; }
+  .med-btn.pca .hint { opacity: 0.7; }
+  .med-btn.oral { background: #fff; color: #4338ca; border: 2px solid #e0e7ff; }
+  .med-btn.oral .hint { color: #94a3b8; }
+
+  /* Nausea */
+  .nausea-card { background: #fff; border-radius: 20px; padding: 20px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-top: 16px; }
+  .nausea-title { font-size: 12px; font-weight: 700; color: #94a3b8; margin-bottom: 12px; }
+  .nausea-btns { display: flex; justify-content: center; gap: 8px; }
+  .nausea-btn {
+    width: 48px; height: 48px; border-radius: 14px; border: none; font-weight: 700; font-size: 14px;
+    transition: all 0.2s;
+  }
+  .nausea-btn.active { background: #fbbf24; color: #fff; box-shadow: 0 4px 12px rgba(251,191,36,0.3); }
+  .nausea-btn:not(.active) { background: #f8fafc; color: #cbd5e1; }
+
+  /* Med log entry */
+  .med-entry {
+    background: #fff; border-radius: 16px; padding: 12px 16px; display: flex; align-items: center;
+    justify-content: space-between; box-shadow: 0 1px 2px rgba(0,0,0,0.03); margin-bottom: 8px;
+  }
+  .med-entry-left { display: flex; align-items: center; gap: 10px; }
+  .med-entry-icon { font-size: 20px; }
+  .med-entry-type { font-weight: 700; font-size: 13px; color: #334155; }
+  .med-entry-time { font-size: 11px; color: #94a3b8; font-family: monospace; }
+  .med-entry-pain { font-size: 11px; font-weight: 700; background: #fafafa; padding: 4px 10px; border-radius: 20px; }
+  .empty-log { text-align: center; color: #cbd5e1; padding: 32px 0; font-size: 13px; font-style: italic; }
+
+  /* Save button */
+  .save-btn {
+    width: 100%; margin-top: 20px; padding: 16px 0; border-radius: 20px; border: none;
+    background: linear-gradient(135deg, #1e1b4b, #312e81); color: #fff; font-weight: 700; font-size: 15px;
+    box-shadow: 0 8px 24px rgba(30,27,75,0.2); transition: transform 0.1s;
+  }
+  .save-btn:active { transform: scale(0.97); }
+
+  /* Toast */
+  .toast { text-align: center; font-size: 13px; font-weight: 700; color: #4338ca; margin-top: 12px; min-height: 20px; }
+
+  /* Tip card */
+  .tip-card {
+    background: #f1f5f9; border-radius: 20px; padding: 16px 18px; margin-top: 16px; display: flex; gap: 10px; align-items: flex-start;
+  }
+  .tip-card .tip-icon { font-size: 16px; flex-shrink: 0; }
+  .tip-card .tip-text { font-size: 11px; color: #64748b; line-height: 1.7; }
+
+  /* SVG ring transition */
+  .ring-progress { transition: stroke-dashoffset 0.5s ease, stroke 0.3s; }
+
+  /* Export button */
+  .export-section { margin-top: 12px; display: flex; gap: 8px; }
+  .export-btn {
+    flex: 1; padding: 12px; border-radius: 16px; border: 1px solid #e2e8f0; background: #fff;
+    font-size: 12px; font-weight: 600; color: #64748b; transition: all 0.15s;
+  }
+  .export-btn:active { transform: scale(0.97); background: #f8fafc; }
+
+  /* Hidden tab content */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ═══ HEADER ═══ -->
+  <div class="header" id="header">
+    <div class="header-top">
+      <div>
+        <h1>RECOVERY OS</h1>
+        <p class="subtitle">術後第 <strong id="day-count">1</strong> 天 · <span id="phase-label">急性保護期</span></p>
+      </div>
+      <div class="badge">半月板修補</div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-top">
+        <span>今日復健完成度</span>
+        <span id="total-pct">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="total-fill" style="width:0%"></div></div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-rehab" onclick="switchTab('rehab')">🏃 復健菜單</button>
+      <button class="tab-btn" id="tab-meds" onclick="switchTab('meds')">💊 止痛監測</button>
+    </div>
+  </div>
+
+  <!-- ═══ CONTENT ═══ -->
+  <div class="content">
+    <div class="phase-tip" id="phase-tip">
+      <span>💡</span><span id="phase-tip-text"></span>
+    </div>
+
+    <!-- REHAB TAB -->
+    <div class="tab-content active" id="content-rehab">
+      <div class="section-label">今日物理治療</div>
+      <div id="exercise-list"></div>
+
+      <div class="pain-card">
+        <div class="pain-head">
+          <span class="pain-emoji" id="pain-emoji">😣</span>
+          <div>
+            <div class="pain-title">目前疼痛等級</div>
+            <div class="pain-value" id="pain-label" style="color:#eab308">😣 鈍痛 — 3/10</div>
+          </div>
+        </div>
+        <input type="range" min="0" max="10" value="3" id="pain-slider" oninput="updatePain(this.value)">
+        <div class="pain-labels"><span>0 無感</span><span>5 中度</span><span>10 極痛</span></div>
+      </div>
+
+      <div class="notes-card">
+        <h3>📝 筆記</h3>
+        <textarea id="notes" placeholder="記錄深層痠痛位置、腫脹程度、彎曲角度..."></textarea>
+      </div>
+    </div>
+
+    <!-- MEDS TAB -->
+    <div class="tab-content" id="content-meds">
+      <div class="med-grid">
+        <button class="med-btn pca" onclick="logMed('PCA 按壓')">
+          <div class="icon">💉</div>
+          <div class="label">PCA 止痛泵</div>
+          <div class="hint">跳動痛時按壓</div>
+        </button>
+        <button class="med-btn oral" onclick="logMed('口服 / 針劑')">
+          <div class="icon">💊</div>
+          <div class="label">口服 / 針劑</div>
+          <div class="hint">醫師預排藥物</div>
+        </button>
+      </div>
+
+      <div class="nausea-card">
+        <div class="nausea-title">⚠️ 噁心感紀錄（副作用）</div>
+        <div class="nausea-btns" id="nausea-btns"></div>
+      </div>
+
+      <div style="margin-top:20px">
+        <div class="section-label">今日用藥時間軸</div>
+        <div id="med-logs"><div class="empty-log">今日尚未有用藥紀錄</div></div>
+      </div>
+    </div>
+
+    <!-- SAVE + EXPORT -->
+    <button class="save-btn" onclick="saveData()">💾 儲存今日數據</button>
+    <div class="toast" id="toast"></div>
+
+    <div class="export-section">
+      <button class="export-btn" onclick="exportJSON()">📤 匯出 JSON</button>
+      <button class="export-btn" onclick="exportCSV()">📊 匯出 CSV</button>
+    </div>
+
+    <div class="tip-card">
+      <span class="tip-icon">🔬</span>
+      <div class="tip-text"><strong>理化筆記：</strong>術後「跳動痛」來自微血管擴張的壓力波。PCA 止痛（化學調節）配合冰敷（降低發炎反應動能），是最有效的疼痛控制組合。</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════
+const SURGERY_DATE = new Date('2026-04-14');
+
+const PHASES = [
+  { maxDay: 3,  label: '急性保護期', color: '#ef4444', tip: '冰敷＋踝泵為王，疼痛控制優先' },
+  { maxDay: 14, label: '早期復健期', color: '#f59e0b', tip: '漸進彎曲角度，避免過度腫脹' },
+  { maxDay: 42, label: '中期強化期', color: '#3b82f6', tip: '肌力恢復是重點，注意動作品質' },
+  { maxDay: 90, label: '功能恢復期', color: '#10b981', tip: '回歸日常活動，循序漸進' },
+  { maxDay: Infinity, label: '運動回歸期', color: '#8b5cf6', tip: '運動專項訓練，保護半月板' },
+];
+
+const EXERCISES = [
+  { id: 'ankle_pumps', name: '踝關節幫浦', target: 300, unit: '次', step: 10, icon: '🦶', desc: '腳板上下來回' },
+  { id: 'quad_sets',   name: '股四頭肌等長收縮', target: 100, unit: '秒', step: 5,  icon: '🦵', desc: '膝蓋下壓床面' },
+  { id: 'slr',         name: '直膝抬腿 SLR', target: 30,  unit: '次', step: 1,  icon: '🏋️', desc: '伸直抬起 15°' },
+  { id: 'ice_pack',    name: '冰敷',         target: 6,   unit: '回', step: 1,  icon: '🧊', desc: '每次 15-20 分鐘' },
+];
+
+const PAIN_LABELS = ['😌 無感','😐 微酸','😣 鈍痛','😖 跳動痛','😵 劇痛'];
+const PAIN_EMOJIS = ['😌','😐','😣','😖','😵'];
+const PAIN_COLORS = ['#22c55e','#84cc16','#eab308','#f97316','#ef4444'];
+
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+const todayKey = () => 'rehab-' + new Date().toISOString().slice(0, 10);
+let state = { counts: {}, pain: 3, notes: '', nausea: 0, medLogs: [] };
+EXERCISES.forEach(e => state.counts[e.id] = 0);
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+function init() {
+  loadData();
+  renderHeader();
+  renderExercises();
+  renderNauseaBtns();
+  updatePain(state.pain);
+  renderMedLogs();
+  document.getElementById('notes').value = state.notes;
+}
+
+function getPhase(day) {
+  return PHASES.find(p => day <= p.maxDay) || PHASES[PHASES.length - 1];
+}
+
+function getDayCount() {
+  return Math.max(0, Math.floor((new Date() - SURGERY_DATE) / 864e5));
+}
+
+// ═══════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════
+function renderHeader() {
+  const day = getDayCount();
+  const phase = getPhase(day);
+  document.getElementById('day-count').textContent = day;
+  document.getElementById('phase-label').textContent = phase.label;
+  document.getElementById('header').style.background =
+    `linear-gradient(135deg, #312e81 0%, #4338ca 50%, ${phase.color}44 100%)`;
+  
+  const tip = document.getElementById('phase-tip');
+  tip.style.background = phase.color + '10';
+  tip.style.border = '1px solid ' + phase.color + '30';
+  document.getElementById('phase-tip-text').textContent = phase.tip;
+
+  updateTotalProgress();
+}
+
+function updateTotalProgress() {
+  const pct = EXERCISES.reduce((s, e) => s + Math.min(state.counts[e.id] / e.target, 1), 0) / EXERCISES.length;
+  const pctR = Math.round(pct * 100);
+  document.getElementById('total-pct').textContent = pctR + '%';
+  const fill = document.getElementById('total-fill');
+  fill.style.width = pctR + '%';
+  fill.style.background = pct >= 1 ? '#22c55e' : '#fff';
+}
+
+function makeSVGRing(value, max) {
+  const size = 64, stroke = 5, r = (size - stroke) / 2;
+  const circ = 2 * Math.PI * r;
+  const pct = Math.min(value / max, 1);
+  const color = pct >= 1 ? '#22c55e' : '#6366f1';
+  return `<svg width="${size}" height="${size}" style="transform:rotate(-90deg)">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#f1f5f9" stroke-width="${stroke}"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}"
+      stroke-dasharray="${circ}" stroke-dashoffset="${circ * (1 - pct)}" stroke-linecap="round" class="ring-progress"/>
+  </svg>`;
+}
+
+function renderExercises() {
+  const list = document.getElementById('exercise-list');
+  list.innerHTML = EXERCISES.map(ex => {
+    const v = state.counts[ex.id];
+    const done = v >= ex.target;
+    return `
+    <div class="ex-card ${done ? 'done' : ''}">
+      <div class="ring-wrap">
+        ${makeSVGRing(v, ex.target)}
+        <span class="ring-icon">${done ? '✅' : ex.icon}</span>
+      </div>
+      <div class="ex-info">
+        <div class="ex-name">${ex.name}</div>
+        <div class="ex-desc">${ex.desc}</div>
+        <div class="ex-progress" style="color:${done ? '#16a34a' : '#6366f1'}">${v} / ${ex.target} ${ex.unit} ${done ? '🎉' : ''}</div>
+      </div>
+      <div class="ex-btns">
+        <button class="ex-btn plus" onclick="changeCount('${ex.id}',${ex.step})">+</button>
+        <button class="ex-btn minus" onclick="changeCount('${ex.id}',${-ex.step})">−</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderNauseaBtns() {
+  const wrap = document.getElementById('nausea-btns');
+  wrap.innerHTML = ['無','1','2','3'].map((label, i) =>
+    `<button class="nausea-btn ${state.nausea === i ? 'active' : ''}" onclick="setNausea(${i})">${label}</button>`
+  ).join('');
+}
+
+function renderMedLogs() {
+  const wrap = document.getElementById('med-logs');
+  if (state.medLogs.length === 0) {
+    wrap.innerHTML = '<div class="empty-log">今日尚未有用藥紀錄</div>';
+    return;
+  }
+  wrap.innerHTML = state.medLogs.map(log => {
+    const isPCA = log.type.includes('PCA');
+    const painIdx = Math.min(Math.floor((log.pain || 0) / 2.5), 4);
+    return `
+    <div class="med-entry" style="border-left:4px solid ${isPCA ? '#6366f1' : '#a78bfa'}">
+      <div class="med-entry-left">
+        <span class="med-entry-icon">${isPCA ? '💉' : '💊'}</span>
+        <div>
+          <div class="med-entry-type">${log.type}</div>
+          <div class="med-entry-time">${log.time}</div>
+        </div>
+      </div>
+      ${log.pain != null ? `<div class="med-entry-pain" style="color:${PAIN_COLORS[painIdx]}">痛感 ${log.pain}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════
+//  ACTIONS
+// ═══════════════════════════════════════════
+function changeCount(id, delta) {
+  state.counts[id] = Math.max(0, (state.counts[id] || 0) + delta);
+  renderExercises();
+  updateTotalProgress();
+}
+
+function updatePain(v) {
+  v = Number(v);
+  state.pain = v;
+  const idx = Math.min(Math.floor(v / 2.5), 4);
+  document.getElementById('pain-emoji').textContent = PAIN_EMOJIS[idx];
+  document.getElementById('pain-label').textContent = PAIN_LABELS[idx] + ' — ' + v + '/10';
+  document.getElementById('pain-label').style.color = PAIN_COLORS[idx];
+  const slider = document.getElementById('pain-slider');
+  slider.value = v;
+  slider.style.accentColor = PAIN_COLORS[idx];
+}
+
+function setNausea(v) {
+  state.nausea = v;
+  renderNauseaBtns();
+}
+
+function logMed(type) {
+  state.medLogs.unshift({
+    type, pain: state.pain, id: Date.now(),
+    time: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })
+  });
+  renderMedLogs();
+  flash(type + ' 已記錄 ✓');
+}
+
+function switchTab(tab) {
+  const isRehab = tab === 'rehab';
+  document.getElementById('content-rehab').classList.toggle('active', isRehab);
+  document.getElementById('content-meds').classList.toggle('active', !isRehab);
+  document.getElementById('tab-rehab').classList.toggle('active', isRehab);
+  document.getElementById('tab-meds').classList.toggle('active', !isRehab);
+}
+
+// ═══════════════════════════════════════════
+//  STORAGE
+// ═══════════════════════════════════════════
+function saveData() {
+  state.notes = document.getElementById('notes').value;
+  state.savedAt = new Date().toISOString();
+  try {
+    localStorage.setItem(todayKey(), JSON.stringify(state));
+    flash('已儲存今日數據 ✅');
+  } catch (e) {
+    flash('儲存失敗，請重試');
+  }
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(todayKey());
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (d.counts) state.counts = d.counts;
+      if (d.pain != null) state.pain = d.pain;
+      if (d.notes) state.notes = d.notes;
+      if (d.nausea != null) state.nausea = d.nausea;
+      if (d.medLogs) state.medLogs = d.medLogs;
+    }
+  } catch (e) { /* first time */ }
+}
+
+// ═══════════════════════════════════════════
+//  EXPORT
+// ═══════════════════════════════════════════
+function getAllData() {
+  const all = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key.startsWith('rehab-')) {
+      try { all.push({ date: key.replace('rehab-',''), ...JSON.parse(localStorage.getItem(key)) }); }
+      catch(e) {}
+    }
+  }
+  return all.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function exportJSON() {
+  const data = getAllData();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  downloadBlob(blob, 'recovery-data.json');
+  flash('JSON 已匯出 📤');
+}
+
+function exportCSV() {
+  const data = getAllData();
+  const header = 'date,ankle_pumps,quad_sets,slr,ice_pack,pain,nausea,notes,med_count\n';
+  const rows = data.map(d => {
+    const c = d.counts || {};
+    return [d.date, c.ankle_pumps||0, c.quad_sets||0, c.slr||0, c.ice_pack||0,
+      d.pain||0, d.nausea||0, `"${(d.notes||'').replace(/"/g,'""')}"`, (d.medLogs||[]).length].join(',');
+  }).join('\n');
+  const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8' });
+  downloadBlob(blob, 'recovery-data.csv');
+  flash('CSV 已匯出 📊');
+}
+
+function downloadBlob(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ═══════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════
+function flash(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  setTimeout(() => el.textContent = '', 2000);
+}
+
+// ═══════════════════════════════════════════
+//  GO
+// ═══════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
